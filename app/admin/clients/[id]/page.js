@@ -24,6 +24,7 @@ import {
   Copy,
   Check,
   Settings2,
+  KanbanSquare,
 } from "lucide-react";
 
 export default function ClientDetail() {
@@ -152,10 +153,18 @@ export default function ClientDetail() {
                 <p className="mt-2 max-w-xl text-sm text-ink/50">{client.notes}</p>
               )}
             </div>
-            <Button onClick={openNew}>
-              <Plus className="h-4 w-4" />
-              Nova linha editorial
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link href={`/admin/tasks?client=${id}`}>
+                <Button variant="outline">
+                  <KanbanSquare className="h-4 w-4" />
+                  Tarefas do cliente
+                </Button>
+              </Link>
+              <Button onClick={openNew}>
+                <Plus className="h-4 w-4" />
+                Nova linha editorial
+              </Button>
+            </div>
           </header>
 
           {lines.length === 0 ? (

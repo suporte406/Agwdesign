@@ -15,6 +15,9 @@ import {
   useToast,
 } from "@/components/ui";
 import { ITEM_TYPES, TYPE_LABEL, formatDatePt } from "@/lib/constants";
+import { TASK_SELECT, taskMembers } from "@/lib/tasks";
+import TaskDrawer from "@/components/tasks/TaskDrawer";
+import { StatusPill, AvatarStack } from "@/components/tasks/bits";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -30,6 +33,7 @@ import {
   MousePointerClick,
   GripVertical,
   X,
+  KanbanSquare,
 } from "lucide-react";
 
 export default function LineEditor() {
@@ -41,6 +45,13 @@ export default function LineEditor() {
   const [items, setItems] = useState([]);
   const [curios, setCurios] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // módulo de tarefas
+  const [tasks, setTasks] = useState([]);
+  const [statuses, setStatuses] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [openTaskId, setOpenTaskId] = useState(null);
 
   // modais
   const [itemModal, setItemModal] = useState(false);
@@ -82,7 +93,45 @@ export default function LineEditor() {
     setItems(it || []);
     setCurios(cu || []);
     setLoading(false);
+    loadTasks();
   }
+
+  // Tarefas ligadas a esta linha (criadas automaticamente pelo banco)
+  async function loadTasks() {
+    const [{ data: tk }, { data: st }, { data: me }, { data: cl }] =
+      await Promise.all([
+        supabase.from("tasks").select(TASK_SELECT).eq("line_id", id),
+        supabase.from("task_statuses").select("*").order("position"),
+        supabase.from("members").select("*").order("name"),
+        supabase.from("clients").select("id,name,company").order("name"),
+      ]);
+    setTasks(tk || []);
+    setStatuses(st || []);
+    setMembers(me || []);
+    setClients(cl || []);
+  }
+
+  async function createTaskForItem(it) {
+    const { error } = await supabase.from("tasks").insert({
+      title: it.title,
+      description: it.description,
+      status: statuses[0]?.key || "pendente",
+      due_date: it.scheduled_at,
+      client_id: line?.client_id,
+      line_id: id,
+      item_id: it.id,
+      source: "editorial",
+      position: it.position || 0,
+    });
+    if (error) toast("Erro ao criar a tarefa.", "error");
+    else toast("Tarefa criada.");
+    loadTasks();
+  }
+
+  const taskByItem = Object.fromEntries(
+    (tasks || []).filter((t) => t.item_id).map((t) => [t.item_id, t])
+  );
+  const statusMap = Object.fromEntries(statuses.map((s) => [s.key, s]));
 
   useEffect(() => {
     load();
@@ -292,7 +341,12 @@ export default function LineEditor() {
       {/* ITENS */}
       <section className="mb-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Itens do planejamento</h2>
+          <div>
+            <h2 className="text-lg font-bold text-ink">Itens do planejamento</h2>
+            <p className="text-xs text-ink/40">
+              Cada item vira automaticamente uma tarefa pendente no quadro.
+            </p>
+          </div>
           <Button onClick={openNewItem}>
             <Plus className="h-4 w-4" />
             Adicionar item
@@ -369,6 +423,41 @@ export default function LineEditor() {
                             </span>
                           ))}
                         </div>
+                      );
+                    })()}
+
+                    {/* Tarefa gerada automaticamente para este item */}
+                    {(() => {
+                      const task = taskByItem[it.id];
+                      if (!task)
+                        return (
+                          <button
+                            onClick={() => createTaskForItem(it)}
+                            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-black/15 px-2.5 py-1.5 text-[11px] font-semibold text-ink/50 transition hover:border-blood hover:text-blood"
+                          >
+                            <KanbanSquare className="h-3.5 w-3.5" />
+                            Criar tarefa deste item
+                          </button>
+                        );
+                      const mems = taskMembers(task);
+                      return (
+                        <button
+                          onClick={() => setOpenTaskId(task.id)}
+                          className="mt-2.5 flex w-full items-center gap-2 rounded-lg border border-black/5 bg-paper-dim/60 px-2.5 py-1.5 text-left transition hover:border-blood/30"
+                        >
+                          <KanbanSquare className="h-3.5 w-3.5 shrink-0 text-ink/35" />
+                          <StatusPill status={statusMap[task.status]} />
+                          {mems.length > 0 ? (
+                            <AvatarStack members={mems} size={20} max={3} />
+                          ) : (
+                            <span className="text-[11px] font-medium text-ink/35">
+                              sem responsável
+                            </span>
+                          )}
+                          <span className="ml-auto text-[11px] font-semibold text-blood">
+                            abrir tarefa
+                          </span>
+                        </button>
                       );
                     })()}
                   </div>
@@ -606,6 +695,17 @@ export default function LineEditor() {
           </div>
         </form>
       </Modal>
+
+      {openTaskId && (
+        <TaskDrawer
+          taskId={openTaskId}
+          statuses={statuses}
+          members={members}
+          clients={clients}
+          onClose={() => setOpenTaskId(null)}
+          onChanged={loadTasks}
+        />
+      )}
 
       <ConfirmDialog
         open={!!confirm}

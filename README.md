@@ -151,3 +151,70 @@ supabase/schema.sql      -> banco + segurança (RLS)
 - Admin (autenticado) tem acesso total a tudo.
 - O público (anônimo) só consegue ler linhas **publicadas** e seus conteúdos,
   além de promoções e popups **ativos**. Rascunhos nunca vazam.
+
+---
+
+# Módulo de Tarefas (novo)
+
+Gestão e atribuição de tarefas no estilo Trello/ClickUp, integrada às linhas
+editoriais. **Nada do que já existia foi alterado** — as telas e tabelas
+antigas continuam iguais.
+
+## Instalação da atualização (1 passo)
+
+No Supabase → **SQL Editor** → **New query** → cole todo o conteúdo de
+`supabase/migration-tasks.sql` → **Run**.
+
+Esse arquivo é **aditivo e idempotente**:
+- só usa `create table if not exists` / `insert ... where not exists`;
+- não apaga nem altera nenhuma tabela, coluna ou linha existente;
+- pode ser rodado mais de uma vez sem duplicar nada;
+- no final ele faz o **backfill**: cria automaticamente uma tarefa "Pendente"
+  para **cada item de linha editorial que já existia** no banco, e copia os
+  CTAs desses itens como links da tarefa.
+
+Depois disso: cadastre o time em **/admin/team** e use **/admin/tasks**.
+
+## O que entrou
+
+**Tabelas novas:** `members`, `task_statuses`, `tasks`, `task_assignees`,
+`task_links`, `task_checklist_items`, `task_comments`.
+
+**Automação (trigger no banco):** ao criar um item numa linha editorial, o
+Postgres já cria a tarefa correspondente com status **Pendente**. Vale para
+qualquer tela — inclusive a de montagem de conteúdo que já existia. Se você
+editar o título/descrição/data do item, a tarefa acompanha — a não ser que
+aquele campo já tenha sido editado à mão na tarefa (aí a sua edição vence).
+
+**5 formas de visualização** em `/admin/tasks`:
+- **Quadro** — kanban com arrastar e soltar entre os status.
+- **Lista** — agrupada por status ou por cliente, com check rápido.
+- **Tabela** — densa, ordenável por qualquer coluna.
+- **Calendário** — mês por prazo; arraste um card para outro dia para
+  reagendar; coluna lateral com as tarefas sem prazo.
+- **Por pessoa** — carga de trabalho por responsável; arraste uma tarefa para
+  a coluna de alguém para atribuir.
+
+**Na tarefa (painel lateral):** status, prioridade, datas de início e prazo,
+cliente, linha editorial, **vários responsáveis**, descrição, tags,
+**links** (referências, drive, artes...), checklist de subtarefas e
+comentários.
+
+**Filtros:** cliente, pessoa, prioridade, origem (linha editorial × avulsa),
+só atrasadas, arquivadas, busca livre e ordenação.
+
+**Status configuráveis:** botão *Status* na tela de tarefas — renomeie, mude
+a cor, reordene, crie novos (ex.: "Aguardando cliente") e marque qual status
+conta como concluído. Um status só pode ser excluído se não houver tarefa
+nele.
+
+**Tarefas avulsas:** botão *Nova tarefa* cria tarefas que não vêm de linha
+editorial (com ou sem cliente vinculado).
+
+## Detalhes que valem saber
+- Tarefas são **internas**: o link público do cliente (`/view/[token]`)
+  continua exatamente como era e não mostra nada de tarefas.
+- Excluir um item da linha editorial exclui a tarefa dele. Excluir a tarefa
+  **não** apaga o item — e o botão *Criar tarefa deste item* reconstrói ela.
+- **Equipe** (`/admin/team`) é só a lista de pessoas da agência para
+  atribuição; não cria login. O login do admin continua sendo o do Supabase.

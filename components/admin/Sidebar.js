@@ -3,12 +3,21 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { LayoutGrid, Users, Settings, LogOut, Megaphone } from "lucide-react";
+import {
+  LayoutGrid,
+  Users,
+  LogOut,
+  Megaphone,
+  KanbanSquare,
+  UsersRound,
+} from "lucide-react";
 import { useState } from "react";
 
 const NAV = [
   { href: "/admin", label: "Visão geral", icon: LayoutGrid, exact: true },
   { href: "/admin", label: "Clientes", icon: Users, match: "/admin/clients" },
+  { href: "/admin/tasks", label: "Tarefas", icon: KanbanSquare },
+  { href: "/admin/team", label: "Equipe", icon: UsersRound },
   { href: "/admin/settings", label: "Ações & Campanhas", icon: Megaphone },
 ];
 
