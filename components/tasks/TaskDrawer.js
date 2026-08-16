@@ -271,11 +271,21 @@ export default function TaskDrawer({
             <textarea
               rows={1}
               defaultValue={t.title}
+              ref={(el) => {
+                if (el) {
+                  el.style.height = "auto";
+                  el.style.height = el.scrollHeight + "px";
+                }
+              }}
+              onInput={(e) => {
+                e.target.style.height = "auto";
+                e.target.style.height = e.target.scrollHeight + "px";
+              }}
               onBlur={(e) => {
                 const v = e.target.value.trim();
                 if (v && v !== t.title) patch({ title: v });
               }}
-              className="w-full resize-none rounded-lg border border-transparent bg-transparent text-2xl font-extrabold leading-tight tracking-tight text-ink outline-none transition focus:border-black/10 focus:bg-paper-dim/60"
+              className="w-full resize-none overflow-hidden rounded-lg border border-transparent bg-transparent text-2xl font-extrabold leading-tight tracking-tight text-ink outline-none transition focus:border-black/10 focus:bg-paper-dim/60"
             />
 
             {/* grade de propriedades */}
@@ -440,14 +450,14 @@ export default function TaskDrawer({
                   </p>
                 )}
               </div>
-              <form onSubmit={addLink} className="mt-3 flex gap-2">
+              <form onSubmit={addLink} className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={newLink.label}
                   onChange={(e) =>
                     setNewLink({ ...newLink, label: e.target.value })
                   }
                   placeholder="Nome (ex.: Referência)"
-                  className="max-w-[40%]"
+                  className="sm:max-w-[40%]"
                 />
                 <Input
                   value={newLink.url}

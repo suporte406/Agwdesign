@@ -273,14 +273,14 @@ export default function LineEditor() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-8 py-10">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-10">
         <div className="h-40 animate-pulse rounded-2xl bg-paper-dim" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-8 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-10">
       <Link
         href={`/admin/clients/${line.client_id}`}
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink/50 transition hover:text-blood"
@@ -385,8 +385,8 @@ export default function LineEditor() {
                     </button>
                   </div>
 
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-blood/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blood">
                         {TYPE_LABEL[it.type]}
                       </span>

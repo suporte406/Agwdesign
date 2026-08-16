@@ -74,6 +74,8 @@ export default function CalendarView({
           </div>
         </div>
 
+        <div className="overflow-x-auto">
+        <div className="min-w-[680px]">
         <div className="mb-1 grid grid-cols-7 gap-1">
           {WEEK.map((w) => (
             <div
@@ -161,6 +163,8 @@ export default function CalendarView({
               </div>
             );
           })}
+        </div>
+        </div>
         </div>
       </div>
 

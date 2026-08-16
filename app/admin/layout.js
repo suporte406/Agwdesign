@@ -15,7 +15,9 @@ export default async function AdminLayout({ children }) {
     <ToastProvider>
       <div className="flex min-h-screen bg-paper">
         <Sidebar email={user.email} />
-        <main className="flex-1 overflow-x-hidden">{children}</main>
+        {/* min-w-0 é obrigatório: sem ele um conteúdo largo (quadro de
+            tarefas, tabelas) estica o main e desloca a sidebar. */}
+        <main className="min-w-0 flex-1 pt-14 lg:pt-0">{children}</main>
       </div>
     </ToastProvider>
   );

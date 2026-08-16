@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, CalendarDays, Link2, MessageSquare, CheckSquare } from "lucide-react";
 import {
@@ -151,6 +152,18 @@ export function MetaCounters({ task }) {
 
 /* ---------------------------- Drawer lateral ---------------------------- */
 export function Drawer({ open, onClose, children, width = "max-w-2xl" }) {
+  // trava a rolagem do fundo e fecha no ESC
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (

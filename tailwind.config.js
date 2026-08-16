@@ -6,9 +6,18 @@ module.exports = {
   ],
   theme: {
     extend: {
+      spacing: {
+        // usado em vários ícones (h-4.5 / w-4.5). Sem isto a classe é
+        // inválida e o ícone cai no tamanho padrão do lucide (24px).
+        4.5: "1.125rem",
+        5.5: "1.375rem",
+      },
       colors: {
         blood: {
           DEFAULT: "#C30D23",
+          // usado como bg-blood-deep na tela de login (não existia no tema,
+          // então o blob de fundo simplesmente não aparecia)
+          deep: "#7A0816",
           50: "#FCE9EC",
           100: "#F8C9D0",
           200: "#EF8C99",

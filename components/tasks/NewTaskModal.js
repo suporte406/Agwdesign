@@ -243,7 +243,7 @@ export default function NewTaskModal({
           </p>
           <div className="space-y-2">
             {links.map((l, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex flex-col items-center gap-2 sm:flex-row">
                 <Input
                   value={l.label}
                   onChange={(e) =>
@@ -254,7 +254,7 @@ export default function NewTaskModal({
                     )
                   }
                   placeholder="Nome"
-                  className="max-w-[40%]"
+                  className="sm:max-w-[40%]"
                 />
                 <Input
                   value={l.url}

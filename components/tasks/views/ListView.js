@@ -17,6 +17,7 @@ export default function ListView({
 }) {
   const [collapsed, setCollapsed] = useState({});
   const doneKey = statuses.find((s) => s.is_done)?.key;
+  const openKey = statuses.find((s) => !s.is_done)?.key || statuses[0]?.key;
 
   let groups = [];
   if (groupBy === "client") {
@@ -106,7 +107,7 @@ export default function ListView({
                         onChange={() =>
                           onMoveStatus(
                             t.id,
-                            done ? statuses[0].key : doneKey || t.status
+                            done ? openKey || t.status : doneKey || t.status
                           )
                         }
                         className="h-4 w-4 shrink-0 accent-[#C30D23]"

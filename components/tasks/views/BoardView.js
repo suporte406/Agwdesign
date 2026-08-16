@@ -30,7 +30,7 @@ export default function BoardView({
   }
 
   return (
-    <div className="-mx-8 overflow-x-auto px-8 pb-4">
+    <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
       <div className="flex min-h-[60vh] gap-4">
         {statuses.map((s) => {
           const list = tasks.filter((t) => t.status === s.key);

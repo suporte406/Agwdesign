@@ -39,7 +39,7 @@ export default function PeopleView({
   }
 
   return (
-    <div className="-mx-8 overflow-x-auto px-8 pb-4">
+    <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
       <div className="flex gap-4">
         {columns.map((col) => {
           const late = col.list.filter(

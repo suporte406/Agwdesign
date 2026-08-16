@@ -195,7 +195,7 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] px-8 py-10">
+    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-10">
       {/* header */}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

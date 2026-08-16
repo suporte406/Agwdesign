@@ -16,7 +16,6 @@ export default function TaskCard({ task, statusMap, onOpen, onDragStart, onDragE
 
   return (
     <motion.div
-      layout
       draggable
       onDragStart={(e) => onDragStart?.(e, task)}
       onDragEnd={onDragEnd}
