@@ -34,6 +34,8 @@ import {
   X,
   Trash2,
   AlertTriangle,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 const EMPTY_FILTERS = {
@@ -44,6 +46,7 @@ const EMPTY_FILTERS = {
   status: "",
   source: "",
   onlyLate: false,
+  hideDone: false,
   showArchived: false,
 };
 
@@ -180,9 +183,14 @@ export default function TasksPage() {
     ([k, v]) => k !== "search" && (v === true || (typeof v === "string" && v))
   ).length;
 
+  const visibleStatuses = useMemo(
+    () => (filters.hideDone ? statuses.filter((s) => !s.is_done) : statuses),
+    [statuses, filters.hideDone]
+  );
+
   const viewProps = {
     tasks: visible,
-    statuses,
+    statuses: visibleStatuses,
     statusMap,
     members,
     clients,
@@ -253,6 +261,23 @@ export default function TasksPage() {
             className="pl-10"
           />
         </div>
+
+        <button
+          onClick={() => setFilters((f) => ({ ...f, hideDone: !f.hideDone }))}
+          title="Mostrar ou esconder as tarefas em status final"
+          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+            filters.hideDone
+              ? "bg-ink text-white"
+              : "bg-paper-dim text-ink/55 hover:text-ink"
+          }`}
+        >
+          {filters.hideDone ? (
+            <EyeOff className="h-4 w-4" />
+          ) : (
+            <Eye className="h-4 w-4" />
+          )}
+          {filters.hideDone ? "Concluídas ocultas" : "Ocultar concluídas"}
+        </button>
 
         <Button
           variant={activeFilterCount ? "primary" : "outline"}
@@ -337,6 +362,17 @@ export default function TasksPage() {
                 className="h-4 w-4 accent-[#C30D23]"
               />
               Só atrasadas
+            </label>
+            <label className="flex items-center gap-2 text-xs font-medium text-ink/60">
+              <input
+                type="checkbox"
+                checked={filters.hideDone}
+                onChange={(e) =>
+                  setFilters({ ...filters, hideDone: e.target.checked })
+                }
+                className="h-4 w-4 accent-[#C30D23]"
+              />
+              Ocultar concluídas
             </label>
             <label className="flex items-center gap-2 text-xs font-medium text-ink/60">
               <input

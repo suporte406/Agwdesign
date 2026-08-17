@@ -16,9 +16,16 @@ import {
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
+// Cada item tem um destino ÚNICO. Antes "Visão geral" e "Clientes"
+// apontavam os dois para /admin, então um deles parecia sempre morto.
 const NAV = [
-  { href: "/admin", label: "Visão geral", icon: LayoutGrid, exact: true },
-  { href: "/admin", label: "Clientes", icon: Users, match: "/admin/clients" },
+  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutGrid },
+  {
+    href: "/admin",
+    label: "Clientes",
+    icon: Users,
+    matches: ["/admin/clients", "/admin/lines"],
+  },
   { href: "/admin/tasks", label: "Tarefas", icon: KanbanSquare },
   { href: "/admin/team", label: "Equipe", icon: UsersRound },
   { href: "/admin/settings", label: "Ações & Campanhas", icon: Megaphone },
@@ -52,9 +59,8 @@ export default function Sidebar({ email }) {
   }
 
   function isActive(item) {
-    if (item.exact) return pathname === item.href;
-    if (item.match) return pathname.startsWith(item.match);
-    return pathname.startsWith(item.href);
+    if (pathname === item.href) return true;
+    return (item.matches || []).some((m) => pathname.startsWith(m));
   }
 
   const brand = (
@@ -82,6 +88,7 @@ export default function Sidebar({ email }) {
           <Link
             key={i}
             href={item.href}
+            onClick={() => setOpen(false)}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
               active
                 ? "bg-blood text-white shadow-sm shadow-blood/20"

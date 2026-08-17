@@ -16,8 +16,10 @@ export default function ListView({
   groupBy = "status",
 }) {
   const [collapsed, setCollapsed] = useState({});
-  const doneKey = statuses.find((s) => s.is_done)?.key;
-  const openKey = statuses.find((s) => !s.is_done)?.key || statuses[0]?.key;
+  // usa o mapa completo: as colunas visíveis podem estar filtradas
+  const all = Object.values(statusMap).sort((a, b) => a.position - b.position);
+  const doneKey = all.find((s) => s.is_done)?.key;
+  const openKey = all.find((s) => !s.is_done)?.key || all[0]?.key;
 
   let groups = [];
   if (groupBy === "client") {
