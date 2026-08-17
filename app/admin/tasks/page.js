@@ -14,6 +14,8 @@ import {
   TASK_SELECT,
   VIEWS,
   PRIORITIES,
+  DATE_PRESETS,
+  DATE_FIELDS,
   applyFilters,
   sortTasks,
   dueState,
@@ -45,10 +47,24 @@ const EMPTY_FILTERS = {
   priority: "",
   status: "",
   source: "",
-  onlyLate: false,
+  dateField: "due_date",
+  datePreset: "",
+  dateFrom: "",
+  dateTo: "",
   hideDone: false,
   showArchived: false,
+  showInactiveClients: false,
 };
+
+// atalhos de um clique
+const QUICK = [
+  { preset: "today", label: "Hoje" },
+  { preset: "overdue", label: "Atrasadas" },
+  { preset: "tomorrow", label: "Amanhã" },
+  { preset: "next7", label: "Próximos 7 dias" },
+  { preset: "thisweek", label: "Esta semana" },
+  { preset: "nodate", label: "Sem prazo" },
+];
 
 export default function TasksPage() {
   const supabase = createClient();
@@ -179,9 +195,28 @@ export default function TasksPage() {
     };
   }, [tasks, statusMap]);
 
-  const activeFilterCount = Object.entries(filters).filter(
-    ([k, v]) => k !== "search" && (v === true || (typeof v === "string" && v))
-  ).length;
+  const activeFilterCount = [
+    filters.client,
+    filters.member,
+    filters.priority,
+    filters.status,
+    filters.source,
+    filters.datePreset,
+    filters.hideDone,
+    filters.showArchived,
+    filters.showInactiveClients,
+  ].filter(Boolean).length;
+
+  // só clientes ativos aparecem para escolher
+  const selectableClients = clients.filter((c) => c.active !== false);
+
+  function setPreset(preset) {
+    setFilters((f) => ({
+      ...f,
+      datePreset: f.datePreset === preset ? "" : preset,
+      dateField: preset === "overdue" ? "due_date" : f.dateField,
+    }));
+  }
 
   const visibleStatuses = useMemo(
     () => (filters.hideDone ? statuses.filter((s) => !s.is_done) : statuses),
@@ -228,9 +263,26 @@ export default function TasksPage() {
 
       {/* stats */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Abertas" value={stats.open} />
-        <Stat label="Para hoje" value={stats.today} tone="amber" />
-        <Stat label="Atrasadas" value={stats.late} tone="blood" />
+        <Stat
+          label="Abertas"
+          value={stats.open}
+          active={filters.hideDone}
+          onClick={() => setFilters((f) => ({ ...f, hideDone: !f.hideDone }))}
+        />
+        <Stat
+          label="Para hoje"
+          value={stats.today}
+          tone="amber"
+          active={filters.datePreset === "today"}
+          onClick={() => setPreset("today")}
+        />
+        <Stat
+          label="Atrasadas"
+          value={stats.late}
+          tone="blood"
+          active={filters.datePreset === "overdue"}
+          onClick={() => setPreset("overdue")}
+        />
         <Stat label="Concluídas" value={stats.done} tone="green" />
       </div>
 
@@ -288,6 +340,44 @@ export default function TasksPage() {
         </Button>
       </div>
 
+      {/* atalhos de data */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-ink/35">
+          Datas
+        </span>
+        {QUICK.map((q) => {
+          const on = filters.datePreset === q.preset;
+          return (
+            <button
+              key={q.preset}
+              onClick={() => setPreset(q.preset)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                on
+                  ? "border-transparent bg-blood text-white"
+                  : "border-black/10 text-ink/55 hover:border-blood/40 hover:text-blood"
+              }`}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+        {filters.datePreset && (
+          <button
+            onClick={() => setFilters((f) => ({ ...f, datePreset: "" }))}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-ink/40 hover:text-blood"
+          >
+            <X className="h-3 w-3" />
+            limpar
+          </button>
+        )}
+        {filters.datePreset && filters.dateField !== "due_date" && (
+          <span className="rounded-full bg-paper-dim px-2.5 py-1 text-[11px] font-semibold text-ink/50">
+            por{" "}
+            {DATE_FIELDS.find((d) => d.value === filters.dateField)?.label.toLowerCase()}
+          </span>
+        )}
+      </div>
+
       {/* filtros */}
       {showFilters && (
         <div className="mb-5 grid gap-3 rounded-2xl border border-black/5 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -297,7 +387,7 @@ export default function TasksPage() {
               onChange={(e) => setFilters({ ...filters, client: e.target.value })}
             >
               <option value="">Todos</option>
-              {clients.map((c) => (
+              {selectableClients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -343,6 +433,56 @@ export default function TasksPage() {
               <option value="manual">Avulsa</option>
             </Select>
           </Field>
+          <Field label="Campo de data">
+            <Select
+              value={filters.dateField}
+              onChange={(e) =>
+                setFilters({ ...filters, dateField: e.target.value })
+              }
+            >
+              {DATE_FIELDS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Período">
+            <Select
+              value={filters.datePreset}
+              onChange={(e) =>
+                setFilters({ ...filters, datePreset: e.target.value })
+              }
+            >
+              {DATE_PRESETS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {filters.datePreset === "custom" && (
+            <>
+              <Field label="De">
+                <Input
+                  type="date"
+                  value={filters.dateFrom}
+                  onChange={(e) =>
+                    setFilters({ ...filters, dateFrom: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Até">
+                <Input
+                  type="date"
+                  value={filters.dateTo}
+                  onChange={(e) =>
+                    setFilters({ ...filters, dateTo: e.target.value })
+                  }
+                />
+              </Field>
+            </>
+          )}
           <Field label="Ordenar por">
             <Select value={sortMode} onChange={(e) => setSortMode(e.target.value)}>
               <option value="manual">Padrão</option>
@@ -355,13 +495,13 @@ export default function TasksPage() {
             <label className="flex items-center gap-2 text-xs font-medium text-ink/60">
               <input
                 type="checkbox"
-                checked={filters.onlyLate}
+                checked={filters.showInactiveClients}
                 onChange={(e) =>
-                  setFilters({ ...filters, onlyLate: e.target.checked })
+                  setFilters({ ...filters, showInactiveClients: e.target.checked })
                 }
                 className="h-4 w-4 accent-[#C30D23]"
               />
-              Só atrasadas
+              Incluir clientes desativados
             </label>
             <label className="flex items-center gap-2 text-xs font-medium text-ink/60">
               <input
@@ -455,7 +595,7 @@ export default function TasksPage() {
         onClose={() => setNewTask(null)}
         statuses={statuses}
         members={members}
-        clients={clients}
+        clients={selectableClients}
         userEmail={userEmail}
         defaultStatus={newTask?.status}
         onCreated={async (id) => {
@@ -485,21 +625,26 @@ export default function TasksPage() {
 
 /* ------------------------------ pedaços ------------------------------ */
 
-function Stat({ label, value, tone }) {
+function Stat({ label, value, tone, onClick, active }) {
   const tones = {
     blood: "text-blood",
     amber: "text-amber-600",
     green: "text-green-600",
   };
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className="rounded-2xl border border-black/5 bg-white px-4 py-3.5">
+    <Tag
+      onClick={onClick}
+      className={`w-full rounded-2xl border bg-white px-4 py-3.5 text-left transition ${
+        active ? "border-blood/40 ring-1 ring-blood/20" : "border-black/5"
+      } ${onClick ? "hover:border-blood/30" : ""}`}>
       <p className="text-[11px] font-bold uppercase tracking-wider text-ink/40">
         {label}
       </p>
       <p className={`mt-0.5 text-2xl font-extrabold ${tones[tone] || "text-ink"}`}>
         {value}
       </p>
-    </div>
+    </Tag>
   );
 }
 

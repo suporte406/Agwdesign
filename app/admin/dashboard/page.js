@@ -41,7 +41,7 @@ export default function DashboardPage() {
         supabase.from("tasks").select(TASK_SELECT),
         supabase.from("task_statuses").select("*").order("position"),
         supabase.from("members").select("*").order("name"),
-        supabase.from("clients").select("id,name,company"),
+        supabase.from("clients").select("*"),
         supabase.from("editorial_lines").select("id,title,status,client_id"),
         supabase.from("editorial_items").select("id,type"),
       ]);
@@ -62,7 +62,20 @@ export default function DashboardPage() {
     [statuses]
   );
 
-  const live = useMemo(() => tasks.filter((t) => !t.archived), [tasks]);
+  // clientes desativados somem do dashboard (nada é apagado)
+  const activeClients = useMemo(
+    () => clients.filter((c) => c.active !== false),
+    [clients]
+  );
+  const inactiveIds = useMemo(
+    () => new Set(clients.filter((c) => c.active === false).map((c) => c.id)),
+    [clients]
+  );
+
+  const live = useMemo(
+    () => tasks.filter((t) => !t.archived && !inactiveIds.has(t.client_id)),
+    [tasks, inactiveIds]
+  );
   const today = todayISO();
 
   const kpi = useMemo(() => {
@@ -76,10 +89,12 @@ export default function DashboardPage() {
       done30: live.filter(
         (t) => t.completed_at && new Date(t.completed_at) >= d30
       ).length,
-      clients: clients.length,
-      published: lines.filter((l) => l.status === "published").length,
+      clients: activeClients.length,
+      published: lines.filter(
+        (l) => l.status === "published" && !inactiveIds.has(l.client_id)
+      ).length,
     };
-  }, [live, statusMap, clients, lines, today]);
+  }, [live, statusMap, activeClients, inactiveIds, lines, today]);
 
   /* distribuição por status */
   const byStatus = useMemo(
@@ -150,7 +165,7 @@ export default function DashboardPage() {
 
   /* por cliente */
   const byClient = useMemo(() => {
-    const rows = clients.map((c) => {
+    const rows = activeClients.map((c) => {
       const mine = live.filter(
         (t) => t.client_id === c.id && !statusMap[t.status]?.is_done
       );
@@ -161,7 +176,7 @@ export default function DashboardPage() {
       };
     });
     return rows.filter((r) => r.open > 0).sort((a, b) => b.open - a.open).slice(0, 6);
-  }, [clients, live, statusMap]);
+  }, [activeClients, live, statusMap]);
   const maxClient = Math.max(1, ...byClient.map((r) => r.open));
 
   /* conteúdo por tipo */
@@ -191,7 +206,7 @@ export default function DashboardPage() {
       start.setDate(start.getDate() - 6);
       weeks.push({
         label: end.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
-        count: tasks.filter((t) => {
+        count: live.filter((t) => {
           if (!t.completed_at) return false;
           const d = new Date(t.completed_at);
           return d >= start && d <= end;
@@ -199,7 +214,7 @@ export default function DashboardPage() {
       });
     }
     return weeks;
-  }, [tasks]);
+  }, [live]);
   const maxWeek = Math.max(1, ...weekly.map((w) => w.count));
 
   if (loading) {

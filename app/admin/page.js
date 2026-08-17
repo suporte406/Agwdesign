@@ -21,6 +21,8 @@ import {
   Trash2,
   Search,
   Building2,
+  Power,
+  PowerOff,
 } from "lucide-react";
 
 export default function AdminDashboard() {
@@ -29,6 +31,7 @@ export default function AdminDashboard() {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -84,6 +87,21 @@ export default function AdminDashboard() {
     load();
   }
 
+  async function toggleActive(c) {
+    const next = c.active === false;
+    const { error } = await supabase
+      .from("clients")
+      .update({ active: next })
+      .eq("id", c.id);
+    if (error)
+      toast(
+        "Rode a migração supabase/migration-clientes-ativos.sql primeiro.",
+        "error"
+      );
+    else toast(next ? "Cliente reativado." : "Cliente desativado.");
+    load();
+  }
+
   async function doDelete() {
     setDeleting(true);
     const { error } = await supabase
@@ -97,11 +115,16 @@ export default function AdminDashboard() {
     load();
   }
 
-  const filtered = clients.filter(
-    (c) =>
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.company || "").toLowerCase().includes(search.toLowerCase())
-  );
+  const inactiveCount = clients.filter((c) => c.active === false).length;
+
+  const filtered = clients.filter((c) => {
+    if (!showInactive && c.active === false) return false;
+    const term = search.toLowerCase();
+    return (
+      c.name.toLowerCase().includes(term) ||
+      (c.company || "").toLowerCase().includes(term)
+    );
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
@@ -120,14 +143,27 @@ export default function AdminDashboard() {
         </Button>
       </header>
 
-      <div className="relative mb-6">
-        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/30" />
-        <Input
-          placeholder="Buscar cliente..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-10"
-        />
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/30" />
+          <Input
+            placeholder="Buscar cliente..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <button
+          onClick={() => setShowInactive((v) => !v)}
+          className={`shrink-0 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+            showInactive
+              ? "bg-ink text-white"
+              : "bg-paper-dim text-ink/55 hover:text-ink"
+          }`}
+        >
+          {showInactive ? "Ocultar desativados" : "Ver desativados"}
+          {inactiveCount > 0 && ` (${inactiveCount})`}
+        </button>
       </div>
 
       {loading ? (
@@ -160,7 +196,9 @@ export default function AdminDashboard() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
-              className="group flex items-center gap-4 rounded-2xl border border-black/5 bg-white p-4 transition hover:border-blood/30 hover:shadow-sm"
+              className={`group flex items-center gap-4 rounded-2xl border border-black/5 bg-white p-4 transition hover:border-blood/30 hover:shadow-sm ${
+                c.active === false ? "opacity-60" : ""
+              }`}
             >
               <Link
                 href={`/admin/clients/${c.id}`}
@@ -169,8 +207,15 @@ export default function AdminDashboard() {
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blood/10 text-blood">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <div className="flex-1">
-                  <p className="font-semibold text-ink">{c.name}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">
+                    {c.name}
+                    {c.active === false && (
+                      <span className="ml-2 rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink/50">
+                        desativado
+                      </span>
+                    )}
+                  </p>
                   <p className="text-xs text-ink/50">
                     {c.company || "—"} ·{" "}
                     {c.editorial_lines?.[0]?.count || 0} linha(s)
@@ -178,6 +223,19 @@ export default function AdminDashboard() {
                 </div>
               </Link>
               <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                <button
+                  onClick={() => toggleActive(c)}
+                  title={
+                    c.active === false ? "Reativar cliente" : "Desativar cliente"
+                  }
+                  className="rounded-lg p-2 text-ink/40 hover:bg-paper-dim hover:text-ink"
+                >
+                  {c.active === false ? (
+                    <Power className="h-4 w-4" />
+                  ) : (
+                    <PowerOff className="h-4 w-4" />
+                  )}
+                </button>
                 <button
                   onClick={() => openEdit(c)}
                   className="rounded-lg p-2 text-ink/40 hover:bg-paper-dim hover:text-ink"

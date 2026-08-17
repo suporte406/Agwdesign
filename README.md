@@ -218,3 +218,44 @@ editorial (com ou sem cliente vinculado).
   **não** apaga o item — e o botão *Criar tarefa deste item* reconstrói ela.
 - **Equipe** (`/admin/team`) é só a lista de pessoas da agência para
   atribuição; não cria login. O login do admin continua sendo o do Supabase.
+
+---
+
+# Atualização — filtros de data e clientes desativados
+
+## Passo único no banco
+Supabase → SQL Editor → cole `supabase/migration-clientes-ativos.sql` → Run.
+Ele só adiciona a coluna `active` na tabela `clients`, com `true` para todo
+mundo que já existe. Nada é apagado.
+
+> Os filtros de data são só front-end: funcionam sem rodar SQL nenhum.
+
+## Filtros de data (`/admin/tasks`)
+- **Atalhos de um clique:** Hoje, Atrasadas, Amanhã, Próximos 7 dias, Esta
+  semana, Sem prazo. Clicar de novo no mesmo atalho desliga o filtro.
+- **Painel de filtros** tem duas opções que valem para tudo:
+  - **Campo de data** — o filtro pode olhar para *Prazo*, *Início*,
+    *Criação* ou *Conclusão*. Ex.: "o que foi concluído este mês" =
+    campo *Conclusão* + período *Este mês*.
+  - **Período** — os atalhos acima mais Próxima semana, Este mês, Mês
+    passado e **Período personalizado** (data de/até).
+- Os cartões do topo viraram botões: clicar em *Para hoje* ou *Atrasadas*
+  aplica o filtro; clicar em *Abertas* esconde as concluídas.
+- Semana conta de segunda a domingo.
+
+## Desativar clientes
+Na lista de clientes (`/admin`), passe o mouse no cliente e clique no ícone
+de desligar. O que acontece:
+- ele some da lista, dos seletores de cliente e dos filtros;
+- as **tarefas dele somem do quadro** e de todas as visões;
+- ele sai das contas do **dashboard**;
+- para ver os desativados, use o botão **Ver desativados** na lista; para
+  reativar, o mesmo ícone (ou o link dentro da página do cliente).
+
+Importante: desativar **não apaga nada**. Linhas editoriais, itens, tarefas,
+comentários e links continuam salvos, e **os links públicos já enviados ao
+cliente continuam abrindo normalmente** — quem quiser tirar do ar deve voltar
+a linha para Rascunho, como sempre foi.
+
+Se precisar enxergar as tarefas de clientes desativados sem reativar,
+marque *Incluir clientes desativados* no painel de filtros.

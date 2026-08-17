@@ -339,12 +339,14 @@ export default function TaskDrawer({
                   disabled={t.source === "editorial"}
                 >
                   <option value="">— sem cliente —</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                      {c.company ? ` · ${c.company}` : ""}
-                    </option>
-                  ))}
+                  {clients
+                    .filter((c) => c.active !== false || c.id === t.client_id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                        {c.company ? ` · ${c.company}` : ""}
+                      </option>
+                    ))}
                 </Select>
               </Field>
               <Field label="Linha editorial">

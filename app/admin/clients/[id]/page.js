@@ -146,9 +146,29 @@ export default function ClientDetail() {
               <p className="text-xs font-semibold uppercase tracking-wider text-blood">
                 {client?.company || "Cliente"}
               </p>
-              <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">
+              <h1 className="mt-1 flex flex-wrap items-center gap-2 text-3xl font-extrabold tracking-tight text-ink">
                 {client?.name}
+                {client?.active === false && (
+                  <span className="rounded-md bg-ink/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-ink/50">
+                    desativado
+                  </span>
+                )}
               </h1>
+              {client?.active === false && (
+                <button
+                  onClick={async () => {
+                    await supabase
+                      .from("clients")
+                      .update({ active: true })
+                      .eq("id", id);
+                    toast("Cliente reativado.");
+                    load();
+                  }}
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-blood hover:underline"
+                >
+                  Reativar cliente
+                </button>
+              )}
               {client?.notes && (
                 <p className="mt-2 max-w-xl text-sm text-ink/50">{client.notes}</p>
               )}
